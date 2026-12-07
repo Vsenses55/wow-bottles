@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WOW Skin Science — Bottle Break (Concept)</title>
+<meta name="description" content="Interactive product-reveal concept: the bottle jumps, pops open and spills the avocado oil inside. Built with GSAP and WebGL.">
+<meta name="theme-color" content="#f5efe6">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<style>
+  :root{--choc:#2a1810;--choc-2:#4a2c1c;--gold:#c79a4b;--cream:#f5efe6;--avo:#9cc23a}
+  *{box-sizing:border-box;margin:0}
+  html,body{height:100%}
+  body{font-family:Manrope,system-ui,sans-serif;color:var(--choc);background:
+    radial-gradient(1200px 800px at 68% 55%, #fffaf2 0%, rgba(255,250,242,0) 60%),
+    linear-gradient(160deg,#f6f0e7 0%,#ebe1d3 100%);overflow-x:hidden}
+  .wrap{min-height:100vh;display:grid;grid-template-columns:minmax(300px,420px) auto;justify-content:center;align-content:center;align-items:center;column-gap:clamp(140px,11vw,220px);padding:clamp(1.25rem,4vw,4rem)}
+  .copy{position:relative;z-index:2;align-self:end}
+  .tag{display:inline-flex;align-items:center;gap:.5rem;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--choc-2);
+    border:1px solid rgba(74,44,28,.25);border-radius:999px;padding:.4rem .8rem;background:rgba(255,255,255,.45)}
+  .tag i{width:7px;height:7px;border-radius:50%;background:var(--gold);display:block}
+  h1{font-family:Fraunces,serif;font-weight:600;font-size:clamp(2.4rem,5vw,4.2rem);line-height:1.02;letter-spacing:-.02em;margin:1.1rem 0 1rem}
+  h1 em{font-style:italic;font-weight:400;color:var(--gold)}
+  .lede{font-size:1.02rem;line-height:1.6;color:#5b4434;max-width:34ch}
+  .products{display:flex;flex-direction:column;gap:.6rem;margin-top:2rem}
+  .prod{display:flex;align-items:center;gap:.8rem;text-align:left;font:inherit;padding:.8rem 1rem;border-radius:14px;border:1px solid rgba(74,44,28,.15);background:rgba(255,255,255,.5);color:var(--choc);cursor:pointer}
+  .prod[aria-pressed="true"]{background:var(--choc);color:var(--cream);border-color:var(--choc)}
+  .prod[disabled]{opacity:.5;cursor:not-allowed}
+  .prod .dot{width:28px;height:28px;border-radius:50%;flex:none;background:radial-gradient(circle at 50% 55%,#6b3a1c 0 30%,#d9e27a 31% 70%,#3f6b1c 71%)}
+  .prod .dot.coco{background:radial-gradient(circle,#f6f2e8 0 62%,#6b4426 63%)}
+  .prod b{display:block;font-size:.92rem}
+  .prod small{font-size:.75rem;opacity:.7}
+  .mode{display:flex;align-items:center;gap:.4rem;margin-top:1.2rem;font-size:.75rem;color:#8a7362}
+  .mode span{margin-right:.3rem;letter-spacing:.08em;text-transform:uppercase;font-weight:700}
+  .mode button{font:inherit;font-weight:600;padding:.35rem .75rem;border-radius:999px;border:1px solid rgba(74,44,28,.2);background:rgba(255,255,255,.5);color:var(--choc);cursor:pointer}
+  .mode button[aria-pressed="true"]{background:var(--choc);color:var(--cream);border-color:var(--choc)}
+  .note{margin-top:2rem;font-size:.75rem;color:#8a7362;max-width:40ch;line-height:1.5}
+
+  .stage-wrap{position:relative;align-self:end;width:230px;height:600px}   /* sized by JS to the bottle at rest */
+  .stage{position:absolute;left:-60%;right:-60%;top:-28%;bottom:-6%;cursor:pointer;outline:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+  .stage:focus-visible{box-shadow:0 0 0 3px var(--gold);border-radius:24px}
+  .design{position:absolute;left:0;top:0;width:1423px;height:1640px;transform-origin:0 0;pointer-events:none}
+  .inner{position:absolute;left:100px;top:170px;width:1223px;height:1400px}
+  .px{position:absolute;inset:0;pointer-events:none}
+  .ly{position:absolute}
+  .contact{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(20,10,4,.75),rgba(20,10,4,.35) 55%,rgba(20,10,4,0))}
+  .ly img{display:block;width:100%;height:100%}
+  #shadowImg{transform-origin:50% 50%}
+  svg.crack{position:absolute;left:0;top:0;width:1223px;height:1357px;overflow:visible;pointer-events:none}
+  .callout{position:absolute;opacity:0;white-space:nowrap}
+  .callout .k{font-size:22px;letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:var(--gold)}
+  .callout .v{font-family:Fraunces,serif;font-size:46px;line-height:1.05;color:var(--choc);display:block;margin-top:6px}
+  .callout .ln{position:absolute;height:2px;background:var(--choc-2);opacity:.55;transform-origin:0 50%}
+  .callout .pin{position:absolute;width:14px;height:14px;border-radius:50%;background:var(--cream);border:3px solid var(--choc-2)}
+  .hint{position:absolute;left:50%;top:calc(100% + clamp(2.5rem,7vh,4.5rem));transform:translateX(-50%);display:flex;align-items:center;gap:.55rem;white-space:nowrap;
+    font-size:.78rem;font-weight:600;letter-spacing:.06em;color:#6e5646;background:rgba(255,255,255,.6);
+    border:1px solid rgba(74,44,28,.12);padding:.5rem .9rem;border-radius:999px;pointer-events:none;transition:opacity .4s}
+  .hint .pulse{width:8px;height:8px;border-radius:50%;background:var(--gold);animation:p 1.6s infinite}
+  @keyframes p{0%{box-shadow:0 0 0 0 rgba(199,154,75,.6)}100%{box-shadow:0 0 0 12px rgba(199,154,75,0)}}
+  .broken .hint{opacity:0}
+  @media (max-width:860px){
+    .wrap{grid-template-columns:1fr;justify-items:center;row-gap:clamp(5rem,12vh,7rem);padding-top:clamp(7rem,16vh,9rem);padding-bottom:2rem}
+    .copy{order:2}
+    .stage-wrap{order:1;align-self:center}
+    .products{flex-direction:row;flex-wrap:wrap}
+    .prod{flex:1 1 220px}
+    .callout{display:none}
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <section class="copy">
+    <span class="tag"><i></i>Concept · Interactive reveal</span>
+    <h1>What's <em>inside</em><br>the bottle.</h1>
+    <p class="lede">A product-reveal concept for WOW Skin Science. Hover the bottle to lift it and open it up to the avocado oil inside.</p>
+    <div class="products" role="group" aria-label="Ingredient">
+      <button class="prod" aria-pressed="true"><span class="dot"></span><span><b>Avocado</b><small>Hair Conditioner</small></span></button>
+      <button class="prod" disabled><span class="dot coco"></span><span><b>Coconut</b><small>Coming next</small></span></button>
+    </div>
+    <div class="mode" role="group" aria-label="Oil reveal"><span>Oil reveal</span><button data-m="liquid" aria-pressed="true">Liquid</button><button data-m="classic" aria-pressed="false">Classic</button></div>
+    <p class="note">Unofficial concept piece. Not affiliated with or endorsed by WOW Skin Science; product imagery belongs to its owner.</p>
+  </section>
+  <section class="stage-wrap">
+    <div class="stage" id="stage" tabindex="0" role="button" aria-pressed="false" aria-label="Lift and break the bottle open to reveal the avocado">
+      <div class="design" id="design"><div class="inner" id="inner"></div></div>
+    </div>
+    <div class="hint"><span class="pulse"></span><span id="hintText">Hover to open</span></div>
+  </section>
+</main>
+
+<script>
+const L = {"closed": {"x": 458, "y": 3, "w": 462, "h": 1202}, "top": {"x": 458, "y": 3, "w": 462, "h": 1201}, "bottom": {"x": 391, "y": 850, "w": 615, "h": 491}, "splash": {"x": 0, "y": 567, "w": 1223, "h": 751}, "shadow": {"x": 404, "y": 1260, "w": 565, "h": 94}, "shadowSoft": {"x": 344, "y": 1200, "w": 685, "h": 214}};
+const A = 'assets/v9/';
+const SVGNS = 'http://www.w3.org/2000/svg';
+const inner = document.getElementById('inner');
+const touch  = matchMedia('(hover: none)').matches;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Geometry (PSD canvas px). Final frame = Avocado_Open: top at y3, bottom+avocado at y850.
+const LID   = 136;    // the top half starts this far down, sitting on the bottom half — it covers the avocado
+const RISE  = -110;   // how far the whole bottle floats up when open
+const GROUND = 1341;  // base of the bottle at rest
+
+const el = (tag, cls, parent) => { const e=document.createElement(tag); if(cls) e.className=cls; if(parent) parent.appendChild(e); return e; };
+function layer(parent, box, file){
+  const d=el('div','ly',parent); Object.assign(d.style,{left:box.x+'px',top:box.y+'px',width:box.w+'px',height:box.h+'px'});
+  if(file){ const i=new Image(); i.src=A+file; i.alt=''; i.decoding='async'; d.appendChild(i); } return d;
+}
+
+// floor
+const floor = el('div','px',inner);
+const shadowHard = layer(floor, L.shadow, 'shadow.webp');
+const shadowSoft = layer(floor, L.shadowSoft, 'shadow_soft.webp');
+const contact = el('div','contact',floor);
+Object.assign(contact.style,{left:(L.closed.x+30)+'px',top:(GROUND-20)+'px',width:(L.closed.w-60)+'px',height:'36px'});
+
+// bottle: group (rises) > floater (idle) > pieces
+const group   = el('div','px',inner);
+const squash  = el('div','px',group);     // squash & stretch, pinned at the bottle's base
+const floater = el('div','px',squash);
+const bottom  = layer(floater, L.bottom, 'bottom.webp');   // bottom half with the avocado set in it — never moves on its own
+const top_    = layer(floater, L.top, 'top.webp');         // the lid
+const closed  = layer(floater, L.closed, 'closed.webp');   // intact bottle shown at rest
+
+// oil: one image, revealed through a mask that draws along its two arms, then opens fully for the spray
+const splash = layer(floater, L.splash, null);
+const ARM_L=[[700,592],[610,600],[540,575],[505,520],[478,450],[440,360],[425,280],[428,215],[400,200],[340,200],[285,175],[230,175],[165,188]];
+const ARM_R=[[700,592],[770,574],[840,560],[892,515],[912,440],[905,360],[912,318],[950,300],[988,258]];
+const curve=p=>{let d='M'+p[0].join(' ');for(let i=0;i<p.length-1;i++){const a=p[i-1]||p[i],b=p[i],c=p[i+1],e=p[i+2]||c;
+  d+=` C${b[0]+(c[0]-a[0])/6} ${b[1]+(c[1]-a[1])/6} ${c[0]-(e[0]-b[0])/6} ${c[1]-(e[1]-b[1])/6} ${c[0]} ${c[1]}`;}return d;};
+const svg=document.createElementNS(SVGNS,'svg');
+svg.setAttribute('viewBox',`0 0 ${L.splash.w} ${L.splash.h}`);
+Object.assign(svg.style,{position:'absolute',inset:'0',width:'100%',height:'100%',overflow:'visible'});
+svg.innerHTML=`<defs><mask id="oil" maskUnits="userSpaceOnUse" x="0" y="0" width="${L.splash.w}" height="${L.splash.h}">
+  <rect id="spray" width="${L.splash.w}" height="${L.splash.h}" fill="#fff" opacity="0"/>
+  <path class="arm" d="${curve(ARM_L)}"/><path class="arm" d="${curve(ARM_R)}"/></mask></defs>
+  <image href="${A}splash.webp" width="${L.splash.w}" height="${L.splash.h}" mask="url(#oil)"/>`;
+splash.appendChild(svg);
+const arms=[...svg.querySelectorAll('.arm')], spray=svg.querySelector('#spray');
+arms.forEach(a=>{Object.entries({fill:'none',stroke:'#fff','stroke-width':200,'stroke-linecap':'round','stroke-linejoin':'round'}).forEach(([k,v])=>a.setAttribute(k,v));
+  const len=a.getTotalLength(); a.style.strokeDasharray=`${len} ${len+400}`; a.style.strokeDashoffset=len+200;});
+
+// ---- liquid reveal (WebGL): oil surges along a flow map from the avocado ----
+function makeLiquid(){
+  const cv=document.createElement('canvas');
+  Object.assign(cv.style,{position:'absolute',inset:'0',width:'100%',height:'100%',display:'none'});
+  const gl=cv.getContext('webgl',{premultipliedAlpha:true,alpha:true,antialias:false});
+  if(!gl) return null;
+  const VS=`attribute vec2 p;varying vec2 uv;void main(){uv=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}`;
+  const FS=`precision mediump float;
+  uniform sampler2D tex,flow;uniform float prog,settle,time;varying vec2 uv;
+  float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+  float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+    return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+  float fbm(vec2 p){return .55*vn(p)+.3*vn(p*2.03+7.1)+.15*vn(p*4.01+3.3);}
+  void main(){
+    float wob=1.-settle;
+    float n=fbm(uv*vec2(9.,5.5)+vec2(time*.35,-time*.25));
+    float f=texture2D(flow,uv).r;
+    float edge=prog*1.12-f+(n-.5)*.10;               // >0 = oil has arrived; noisy, liquid front
+    float mask=smoothstep(0.,.05,edge);
+    float front=(1.-smoothstep(0.,.16,edge))*step(-.02,edge);
+    vec2 g=vec2(fbm(uv*7.+vec2(3.1,time*.6)),fbm(uv*7.+vec2(time*.5,7.7)))-.5;
+    vec4 c=texture2D(tex,uv+g*(.02*front+.006*wob));  // refraction-like ripple at the front, settling to still
+    float glint=exp(-pow((edge-.08)*20.,2.))*wob;     // bright band riding the leading edge
+    c.rgb+=glint*.4*c.a;
+    c.rgb*=1.+(n-.5)*.2*wob;                           // shimmer while moving
+    gl_FragColor=c*mask;
+  }`;
+  const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);
+    if(!gl.getShaderParameter(o,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o;};
+  let prog;
+  try{ prog=gl.createProgram(); gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS)); gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS)); gl.linkProgram(prog);
+       if(!gl.getProgramParameter(prog,gl.LINK_STATUS)) throw new Error('link'); }
+  catch(e){ console.warn('liquid reveal unavailable',e); return null; }
+  gl.useProgram(prog);
+  const buf=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+  const loc=gl.getAttribLocation(prog,'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+  const u={}; ['tex','flow','prog','settle','time'].forEach(k=>u[k]=gl.getUniformLocation(prog,k));
+  gl.uniform1i(u.tex,0); gl.uniform1i(u.flow,1);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+  let loaded=0;
+  function texture(unit,src,premult){
+    const t=gl.createTexture(); gl.activeTexture(gl.TEXTURE0+unit); gl.bindTexture(gl.TEXTURE_2D,t);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0,0]));
+    const im=new Image(); im.onload=()=>{ gl.activeTexture(gl.TEXTURE0+unit); gl.bindTexture(gl.TEXTURE_2D,t);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,premult);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);
+      [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T].forEach(w=>gl.texParameteri(gl.TEXTURE_2D,w,gl.CLAMP_TO_EDGE));
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+      loaded++; draw(); };
+    im.src=src;
+  }
+  texture(0,A+'splash.webp',true); texture(1,A+'flow.png',false);
+  const U={prog:0,settle:0};
+  function draw(){
+    gl.viewport(0,0,cv.width,cv.height); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT);
+    if(loaded<2) return;
+    gl.uniform1f(u.prog,U.prog); gl.uniform1f(u.settle,U.settle); gl.uniform1f(u.time,performance.now()/1000);
+    gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+  }
+  function resize(scale){ const d=Math.min(devicePixelRatio||1,2);
+    const w=Math.max(2,Math.round(L.splash.w*scale*d)), h=Math.max(2,Math.round(L.splash.h*scale*d));
+    if(cv.width!==w||cv.height!==h){ cv.width=w; cv.height=h; draw(); } }
+  return {cv,U,draw,resize};
+}
+const liquid=makeLiquid();
+if(liquid) splash.appendChild(liquid.cv);
+
+// label
+const labelPx=el('div','px',inner); const callout=el('div','callout',labelPx);
+callout.style.left='1010px'; callout.style.top='1180px';
+callout.innerHTML='<span class="k">Ingredient</span><span class="v">Avocado oil</span><span class="ln"></span><span class="pin"></span>';
+(()=>{const pin=callout.querySelector('.pin'),ln=callout.querySelector('.ln'),ox=-120,oy=-170;
+  pin.style.left=(ox-7)+'px';pin.style.top=(oy-7)+'px';ln.style.left='0';ln.style.top='-14px';
+  ln.style.width=Math.hypot(ox,oy+14)+'px';ln.style.transform=`rotate(${Math.atan2(oy+14,ox)}rad)`;})();
+
+// ---------- rest ----------
+const shY = GROUND - 6 - (L.shadow.y + L.shadow.h/2);
+gsap.set([shadowHard,shadowSoft],{y:shY,transformOrigin:'50% 50%'});
+gsap.set(shadowSoft,{opacity:0});
+gsap.set(squash,{transformOrigin:`${(L.closed.x+L.closed.w/2)/1223*100}% ${GROUND/1400*100}%`});
+gsap.set([top_,closed],{y:LID});
+gsap.set(top_,{opacity:0});
+gsap.set(splash,{opacity:0});
+gsap.set(callout,{opacity:0,y:12});
+[group,squash,floater,top_].forEach(e=>e.style.willChange='transform');
+
+// shadow follows the bottle's height every frame
+const shHardSX=gsap.quickSetter(shadowHard,'scaleX'), shHardSY=gsap.quickSetter(shadowHard,'scaleY'), shHardO=gsap.quickSetter(shadowHard,'opacity');
+const shSoftSX=gsap.quickSetter(shadowSoft,'scaleX'), shSoftO=gsap.quickSetter(shadowSoft,'opacity'), contactO=gsap.quickSetter(contact,'opacity');
+function syncShadow(){
+  const y=gsap.getProperty(group,'y')+gsap.getProperty(floater,'y');
+  const h=gsap.utils.clamp(0,1,-y/200);
+  shHardSX(.74+.26*h); shHardSY(.5+.35*h); shHardO(gsap.utils.clamp(0,1,1-h*1.6));
+  shSoftSX(.85+.3*h); shSoftO(.5*gsap.utils.clamp(0,1,h*2.2)*(1-.25*h));
+  contactO(gsap.utils.clamp(0,1,1-h*6));
+}
+gsap.ticker.add(syncShadow); syncShadow();
+
+// ---------- oil ----------
+const oilClassic=gsap.timeline({paused:true});
+oilClassic.to(arms[0],{strokeDashoffset:0,duration:.95,ease:'power2.out'},0)
+   .to(arms[1],{strokeDashoffset:0,duration:.8,ease:'power2.out'},.03)
+   .to(spray,{attr:{opacity:1},duration:.45,ease:'sine.inOut'},.55)
+   .to(callout,{opacity:1,y:0,duration:.6,ease:'power2.out'},.6);
+const oilLiquid=gsap.timeline({paused:true});
+if(liquid){
+  oilLiquid.fromTo(liquid.U,{prog:0},{prog:1.15,duration:1.15,ease:'power2.out'},0)
+    .fromTo(liquid.U,{settle:0},{settle:1,duration:1.6,ease:'sine.inOut'},.15)
+    .to(callout,{opacity:1,y:0,duration:.6,ease:'power2.out'},.6);
+  oilLiquid.eventCallback('onUpdate',liquid.draw);
+}
+let mode=liquid?'liquid':'classic';
+const curOil=()=>mode==='liquid'?oilLiquid:oilClassic;
+function applyMode(){
+  if(liquid) liquid.cv.style.display=mode==='liquid'?'block':'none';
+  svg.style.display=mode==='liquid'?'none':'block';
+  document.querySelectorAll('.mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode));
+}
+document.querySelectorAll('.mode button').forEach(b=>{
+  if(b.dataset.m==='liquid'&&!liquid){ b.disabled=true; b.title='WebGL not available'; }
+  b.addEventListener('click',e=>{ e.stopPropagation(); if(b.disabled||b.dataset.m===mode) return;
+    const p=curOil().progress(); curOil().pause().progress(0); mode=b.dataset.m; applyMode(); curOil().progress(p); if(liquid) liquid.draw(); });
+});
+applyMode();
+
+// ---------- open: crouch → jump → land → bounce up and pop the lid ----------
+const JUMP=-210;
+const SPEED=1.3;   // whole sequence ~25% shorter, same rhythm
+function openAnim(){
+  return gsap.timeline().timeScale(SPEED)
+    // crouch
+    .to(squash,{scaleY:.93,scaleX:1.05,duration:.16,ease:'power2.out'})
+    // launch + stretch
+    .addLabel('jump')
+    .to(group,{y:JUMP,duration:.42,ease:'power2.out'},'jump')
+    .to(squash,{scaleY:1.06,scaleX:.96,duration:.14,ease:'power2.out'},'jump')
+    .to(squash,{scaleY:1,scaleX:1,duration:.3,ease:'sine.out'},'jump+=.14')
+    // fall
+    .to(group,{y:0,duration:.34,ease:'power2.in'},'jump+=.42')
+    .to(squash,{scaleY:1.04,scaleX:.97,duration:.2,ease:'sine.in'},'jump+=.56')
+    // land: squash hard
+    .addLabel('land','jump+=.76')
+    .to(squash,{scaleY:.9,scaleX:1.07,duration:.08,ease:'power2.out'},'land')
+    .to(squash,{scaleY:1,scaleX:1,duration:.9,ease:'elastic.out(1.1,.35)'},'land+=.08')
+    // bounce up and stay floating
+    .to(group,{y:RISE,duration:1.3,ease:'elastic.out(1,.45)'},'land+=.06')
+    // lid pops open on the way up
+    .set(closed,{opacity:0},'land+=.1').set(top_,{opacity:1},'land+=.1')
+    .to(top_,{y:0,duration:1.25,ease:'elastic.out(1.15,.4)'},'land+=.1')
+    .add(()=>{ if(open){ gsap.set(splash,{opacity:1}); curOil().timeScale(SPEED).play(); } },'land+=.06')   // oil as soon as it springs into the air
+    .add(()=>{ if(open) startIdle(); },'land+=1.4');
+}
+// ---------- close: lid snaps shut, bottle drops and bounces to rest ----------
+function closeAnim(){
+  return gsap.timeline().timeScale(1.2)
+    .to(top_,{y:LID,duration:.3,ease:'power3.in'},0)
+    .set(top_,{opacity:0},.3).set(closed,{opacity:1},.3)
+    .to(squash,{scaleY:1,scaleX:1,duration:.2},0)
+    .to(group,{y:0,duration:.75,ease:'bounce.out'},.12);
+}
+
+let open=false, idle=null, anim=null, fades=[];
+function startIdle(){ if(idle||reduce) return; idle=gsap.to(floater,{y:-10,duration:2.4,ease:'sine.inOut',yoyo:true,repeat:-1}); }
+function stopIdle(){ if(idle){idle.kill();idle=null;} gsap.to(floater,{y:0,duration:.3,ease:'sine.out',overwrite:true}); }
+
+const stage=document.getElementById('stage');
+function setOpen(v){
+  if(v===open) return; open=v; document.body.classList.toggle('broken',v); stage.setAttribute('aria-pressed',v);
+  if(anim) anim.kill();
+  if(reduce){
+    gsap.set(group,{y:v?RISE:0}); gsap.set(top_,{y:v?0:LID,opacity:v?1:0}); gsap.set(closed,{opacity:v?0:1}); curOil().progress(v?1:0); gsap.set(splash,{opacity:v?1:0}); if(liquid) liquid.draw(); return;
+  }
+  if(v){
+    fades.forEach(t=>t.kill()); fades=[];
+    if(curOil().progress()>0){ curOil().pause().progress(0); if(liquid) liquid.draw(); }   // restart the oil cleanly
+    anim=openAnim();
+  } else {
+    stopIdle();
+    const o=curOil(); o.pause();
+    // oil + label vanish quickly — gone before the bottle touches down
+    fades=[gsap.to(callout,{opacity:0,y:12,duration:.14,ease:'power1.in'}),
+           gsap.to(splash,{opacity:0,duration:.14,ease:'power1.in',onComplete:()=>{ if(!open){ o.progress(0); if(liquid) liquid.draw(); } }})];
+    anim=closeAnim();
+  }
+}
+let lastPointer='mouse';
+stage.addEventListener('pointerdown',e=>{lastPointer=e.pointerType;});
+stage.addEventListener('pointerenter',e=>{lastPointer=e.pointerType; if(e.pointerType==='mouse') setOpen(true);});
+stage.addEventListener('pointerleave',e=>{ if(e.pointerType==='mouse') setOpen(false);});
+stage.addEventListener('click',()=>{ if(lastPointer!=='mouse') setOpen(!open); });
+stage.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){e.preventDefault();setOpen(!open);} });
+if(touch) document.getElementById('hintText').textContent='Tap to open';
+
+if(!reduce&&!touch){
+  const pl=[[floor,.15],[group,.55],[labelPx,.8]].map(([n,d])=>{const w=el('div','px');n.parentNode.insertBefore(w,n);w.appendChild(n);
+    return {d,x:gsap.quickTo(w,'x',{duration:1.2,ease:'power3'}),y:gsap.quickTo(w,'y',{duration:1.2,ease:'power3'})};});
+  stage.addEventListener('pointermove',e=>{const r=stage.getBoundingClientRect(),nx=(e.clientX-r.left)/r.width-.5,ny=(e.clientY-r.top)/r.height-.5;
+    pl.forEach(p=>{p.x(-nx*24*p.d);p.y(-ny*14*p.d);});});
+  stage.addEventListener('pointerleave',()=>pl.forEach(p=>{p.x(0);p.y(0);}));
+}
+const design=document.getElementById('design');
+// Size the resting bottle from the text block: its base lines up with the bottom of the left column.
+const wrapEl=document.querySelector('.stage-wrap'), copyEl=document.querySelector('.copy');
+const REST_H=1202, BOTTLE_W=462, BOTTLE_CX=L.closed.x+L.closed.w/2;   // PSD px, bottle at rest spans y 139→1341
+function fit(){
+  const narrow=matchMedia('(max-width:860px)').matches;
+  const H=narrow ? Math.min(innerHeight*.5,440) : copyEl.getBoundingClientRect().height*1.03;
+  const sc=H/REST_H;
+  wrapEl.style.height=H+'px'; wrapEl.style.width=(BOTTLE_W*sc)+'px';
+  const w=wrapEl.getBoundingClientRect(), st=stage.getBoundingClientRect();
+  // map inner (BOTTLE_CX, GROUND) → bottom-centre of the wrap, in stage coordinates
+  const tx=(w.left-st.left)+w.width/2-sc*(100+BOTTLE_CX);
+  const ty=(w.top-st.top)+w.height-sc*(170+GROUND);
+  design.style.transform=`translate(${tx}px,${ty}px) scale(${sc})`;
+  if(liquid) liquid.resize(sc);
+}
+const ro=new ResizeObserver(()=>requestAnimationFrame(fit)); ro.observe(copyEl); ro.observe(document.body); fit();
+if(document.fonts) document.fonts.ready.then(fit);
+</script>
+</body>
+</html>
