@@ -1,6 +1,9 @@
 # WOW Skin Science: Bottle Break (concept)
 
-An interactive product-reveal concept. Hover over the bottle (tap on phones) and it crouches, jumps, lands, then springs back up as the top half pops open. That reveals the avocado slice inside, and the avocado oil surges out along its splash.
+An interactive product-reveal concept with two ingredients. Hover over the bottle (tap on phones) and it crouches, jumps, lands, then springs back up as the top half pops open.
+
+- **Avocado:** reveals the avocado slice inside, and the avocado oil surges out along its splash.
+- **Coconut:** cracks open to the coconut, with husk fibres springing out and a puff of shredded coconut.
 
 > **Unofficial concept piece.** Not affiliated with or endorsed by WOW Skin Science. Product imagery belongs to its owner.
 
@@ -13,14 +16,10 @@ An interactive product-reveal concept. Hover over the bottle (tap on phones) and
 ## Structure
 ```
 index.html            page, styles and animation (all in one file)
-assets/v9/
-  closed.webp         intact bottle (shown at rest)
-  top.webp            top half (the "lid")
-  bottom.webp         bottom half with the avocado slice
-  splash.webp         avocado oil splash
-  flow.png            flow map for the Liquid reveal
-  shadow*.webp        floor shadows
-tools/make_flowmap.py regenerates flow.png for a new splash (e.g. coconut)
+assets/v10/           avocado bottle: closed, top (the "lid"), bottom with the avocado slice
+assets/v9/            avocado oil splash, its flow map (Liquid reveal), floor shadows
+assets/coco/          coconut bottle: closed, top, bottom, husk fibres, coconut flakes
+tools/make_flowmap.py regenerates a flow map for a new splash
 .nojekyll             tells GitHub Pages to serve files as-is
 ```
 
@@ -38,11 +37,11 @@ VS Code's Live Server also works.
 2. **On github.com:** open the repo → Settings → Pages → Source: *Deploy from a branch* → Branch: `main` / `(root)` → Save.
 3. After a minute, the site is live at `https://<username>.github.io/<repo-name>/`.
 
-## Adding a new ingredient (e.g. coconut)
-Export the same five images as the avocado set: Closed, Top, Bottom with the ingredient, Open (reference) and Splash. Then:
+## Adding a new ingredient
+Export the same set of images as the avocado: Closed, Top, Bottom with the ingredient, Open (reference), plus any extras such as a splash. Add an entry to `VARIANTS` near the top of the script in `index.html`. If the new ingredient has a liquid splash, build its flow map with:
 ```
-python tools/make_flowmap.py Coconut_Splash.png <x> <y> assets/v10/flow.png
+python tools/make_flowmap.py Splash.png <x> <y> assets/<folder>/flow.png
 ```
-`<x> <y>` is where the oil should start, in the splash image's pixels.
+`<x> <y>` is where the liquid should start, in the splash image's pixels.
 
-Put new images in a new versioned folder (`assets/v10/`) so browsers don't show cached old files.
+When you replace an image, put it in a new folder rather than overwriting the old file, so browsers don't show a cached copy.
